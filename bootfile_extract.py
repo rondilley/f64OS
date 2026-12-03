@@ -12,9 +12,10 @@ before the build:
 The disk image is the master copy: a file in the image replaces the file
 with the same name in disk_files/.
 
-Disk format (see kernel/f64.f): the root directory is at LBA 128. A
-directory is 4 sectors of 64 entries. An entry is a 16-byte name (bit 7
-of byte 0 set for a directory), the start LBA and the size (8 bytes each).
+Disk format (see kernel/f64.f): the superblock is at LBA 256 (SUPER_LBA) and
+the root directory is at LBA 257 (ROOT_LBA). A directory is 4 sectors of 64
+entries. An entry is a 16-byte name (bit 7 of byte 0 set for a directory),
+the start LBA and the size (8 bytes each).
 """
 import os
 import struct
@@ -22,7 +23,10 @@ import sys
 
 IMAGE = 'os.bin'
 DIR_NAMES = ['doom', 'work']
-ROOT_LBA = 128
+SUPER_LBA = 256
+ROOT_LBA = 257
+LEGACY_ROOT_LBA = 128
+SUPER_MAGIC = b'F64FS001'
 SUFFIXES = ('.dsg', '.cfg')
 SKIP = ('temp.dsg',)
 
@@ -68,15 +72,23 @@ def extract_dir(img, lba, out_dir, root_name, visited):
         print('bootfile_extract: %s (%d bytes)' % (path, size))
 
 
+def detect_root_lba(img):
+    super_off = SUPER_LBA * 512
+    if len(img) >= super_off + 24 and img[super_off + 8:super_off + 16] == SUPER_MAGIC:
+        return struct.unpack_from('<Q', img, super_off + 16)[0]
+    return LEGACY_ROOT_LBA
+
+
 def main():
     if not os.path.exists(IMAGE):
         return 0
     img = open(IMAGE, 'rb').read()
-    if len(img) < (ROOT_LBA + 4) * 512:
+    root_lba = detect_root_lba(img)
+    if len(img) < (root_lba + 4) * 512:
         return 0
-    visited = {ROOT_LBA}
+    visited = {root_lba}
     for dir_name in DIR_NAMES:
-        dir_info = [e for e in read_dir(img, ROOT_LBA) if e[3] and e[0].lower() == dir_name]
+        dir_info = [e for e in read_dir(img, root_lba) if e[3] and e[0].lower() == dir_name]
         if not dir_info:
             continue
         out_dir = os.path.join('disk_files', dir_name)

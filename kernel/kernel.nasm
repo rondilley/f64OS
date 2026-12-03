@@ -26,7 +26,7 @@ Kernel_services:
     dq mouse_ring_write_pos   ; +56 byte: next write slot in mouse_ring
 
 topline_message dw 80
-db 'Stack Depth:                 f64 Bare-Metal OS v1.0    Ticks:                   '
+db 'Stack:    Cells:             f64 Bare-Metal OS v1.0    Ticks:                   '
 
 ;---Code------------------------------------------------------------------------
 ; this is the start of our 64-bit kernel
@@ -98,11 +98,20 @@ Task1:
     ; Print system timer ticks.
     mov r10, [abs systimer_ticks]
     call vga_print_hex
+    ; Print stack depth
     mov r10, [abs var_S0]
     sub r10, [abs cur_dsp]
     shr r10, 3                  ; Exact Forth Data Stack depth (0 when empty!)
     mov ah, (VGA_COLOR_RED << 4) | VGA_COLOR_LIGHT_BROWN
-    mov r8, 14   ; x = 1
+    mov r8, 8   ; x = 8
+    mov r9, 1    ; y = 1
+    call vga_print_int
+    ; Print free cells
+    mov r10, F64_DATA_END
+    sub r10, [abs var_HERE]
+    shr r10, 3 ; (F64_DATA_END - HERE) / 8
+    mov ah, (VGA_COLOR_RED << 4) | VGA_COLOR_LIGHT_BROWN
+    mov r8, 18   ; x = 18
     mov r9, 1    ; y = 1
     call vga_print_int
     ; yield our remaining time slice..

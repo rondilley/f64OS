@@ -7,8 +7,9 @@
  *   16-byte name (zero-padded, bit 7 of byte 0 set for a directory),
  *   the start LBA (8 bytes) and the size in bytes (8 bytes).
  * - A file is one contiguous run of sectors.
- * - New sectors come from a bump pointer: the root directory (LBA 128)
- *   has a file ".HIGH_LBA" whose first 8 bytes are the next free LBA.
+ * - New sectors come from a bump pointer stored in the first 8 bytes of the
+ *   superblock sector (LBA 256, SUPER_LBA); the root directory starts at
+ *   LBA 257 (ROOT_LBA).
  *
  * The disk is the ATA primary master, in LBA28 PIO mode, as SECTOR@ and
  * SECTOR! use it. Forth does not run while DOOM runs, so there is no
@@ -36,7 +37,8 @@
 #define ATA_ERR      0x01
 #define ATA_DF       0x20
 
-#define ROOT_LBA     128
+#define SUPER_LBA    256
+#define ROOT_LBA     257
 #define DIR_SECTORS  4
 #define DIR_ENTRIES  64
 #define NAME_LEN     16
@@ -201,17 +203,12 @@ static struct f64_dirent *dir_free(void)
     return NULL;
 }
 
-/* Read the bump pointer. Returns its sector in *sec and value in *high. */
+/* Read the bump pointer from SUPER_LBA. Returns its sector in *sec and value in *high. */
 static int high_get(uint32_t *sec, uint64_t *high)
 {
-    struct f64_dirent *e;
-
-    if (!dir_load(ROOT_LBA))
+    if (!ata_read(SUPER_LBA, sector))
         return 0;
-    e = dir_find(".HIGH_LBA");
-    if (!e || !ata_read((uint32_t)e->lba, sector))
-        return 0;
-    *sec = (uint32_t)e->lba;
+    *sec = SUPER_LBA;
     memcpy(high, sector, sizeof(*high));
     return 1;
 }

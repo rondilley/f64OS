@@ -540,6 +540,22 @@
 ;
 
 (
+    String comparison
+    Usage: S" foo" S" foo" STR= returns 1, S" foo" S" bar" STR= returns 0.
+)
+
+: STR= ( a1 n1 a2 n2 -- flag )
+    ROT OVER <> IF 2DROP DROP FALSE EXIT THEN
+    DUP 0= IF 2DROP DROP TRUE EXIT THEN
+    0 DO
+        OVER I + C@  OVER I + C@  <> IF
+            2DROP FALSE UNLOOP EXIT
+        THEN
+    LOOP
+    2DROP TRUE
+;
+
+(
     CONSTANTS AND VARIABLES ----------------------------------------------------------------------
 
     In FORTH, global constants and variables are defined like this:
@@ -1471,7 +1487,9 @@ DECIMAL
 
 ( Filesystem stuff )
 ( Buffers )
-128 VALUE CWD-LBA                      ( Current directory LBA; 128 = Root )
+256 CONSTANT SUPER-LBA                 ( Superblock sector: holds next free LBA )
+257 CONSTANT ROOT-LBA                  ( Root directory start LBA )
+ROOT-LBA VALUE CWD-LBA                 ( Current directory LBA )
 2048 ALLOT CONSTANT DIR-BUF            ( 4-sector / 64-entry directory buffer )
 512  ALLOT CONSTANT SEC-BUF            ( 1-sector scratch buffer for file I/O )
 
@@ -1574,7 +1592,7 @@ DECIMAL
     \ Check for leading '/' (root directory)
     PATH-LEN 0> IF
         PATH-ADDR C@ 47 = IF
-            128 TO CWD-LBA
+            ROOT-LBA TO CWD-LBA
             1 +TO PATH-ADDR
             -1 +TO PATH-LEN
         THEN
@@ -1648,6 +1666,42 @@ DECIMAL
     LOAD-DIR
     64 0 DO
         DIR-BUF I 32 * +
+            DUP C@ DUP 0<> SWAP 46 <> AND IF       ( Non-empty slot that doesn't begin with a . )
+            DUP DE-NAME. SPACE
+            DUP DE-DIR? IF
+                ." <DIR>"
+            ELSE
+                DUP DE-SIZE . ." bytes"
+            THEN
+            CR
+        THEN
+        DROP
+    LOOP
+    ORIG-CWD TO CWD-LBA
+;
+
+: LS-A ( ["dirname"] -- )
+    CWD-LBA TO ORIG-CWD
+    HAS-ARG? IF
+        WORD ENTER-PATH-DIR NOT IF 2DROP EXIT THEN
+        DUP 0> IF
+            FIND-ENTRY
+            ?DUP 0= IF
+                ORIG-CWD TO CWD-LBA
+                ." Not found" CR EXIT
+            THEN
+            DUP DE-DIR? NOT IF
+                DROP ORIG-CWD TO CWD-LBA
+                ." Not a directory" CR EXIT
+            THEN
+            DE-LBA TO CWD-LBA
+        ELSE
+            2DROP                      ( Handle "ls /" or trailing slash "ls work/" )
+        THEN
+    THEN
+    LOAD-DIR
+    64 0 DO
+        DIR-BUF I 32 * +
         DUP C@ 0<> IF                  ( Non-empty slot? )
             DUP DE-NAME. SPACE
             DUP DE-DIR? IF
@@ -1663,7 +1717,7 @@ DECIMAL
 ;
 
 : CD ( "dirname" -- )
-    HAS-ARG? NOT IF 128 TO CWD-LBA EXIT THEN
+    HAS-ARG? NOT IF ROOT-LBA TO CWD-LBA EXIT THEN
     WORD ENTER-PATH-DIR NOT IF 2DROP EXIT THEN
     DUP 0= IF 2DROP EXIT THEN          ( Handle "cd /" or trailing slash "cd work/" )
     FIND-ENTRY
@@ -1811,20 +1865,11 @@ DECIMAL
     ORIG-CWD TO CWD-LBA
 ;
 
-0 VALUE SAVED-CWD
-0 VALUE HIGH-LBA-SEC
-
 : ALLOC-SECTORS ( n -- start-lba )
-    CWD-LBA TO SAVED-CWD
-    128 TO CWD-LBA
-    S" .HIGH_LBA" FIND-ENTRY
-    DE-LBA TO HIGH-LBA-SEC
-    SAVED-CWD TO CWD-LBA
-    LOAD-DIR                       ( Reload current directory into DIR-BUF! )
-    HIGH-LBA-SEC SEC-BUF SECTOR@
+    SUPER-LBA SEC-BUF SECTOR@
     SEC-BUF @                      ( stack: n start-lba )
-    SWAP SEC-BUF +!                ( advance .HIGH_LBA by n )
-    HIGH-LBA-SEC SEC-BUF SECTOR!   ( persist new .HIGH_LBA to disk )
+    SWAP SEC-BUF +!                ( advance superblock high-lba by n )
+    SUPER-LBA SEC-BUF SECTOR!      ( persist new high-lba to disk )
 ;
 
 ( Find first empty 32-byte entry in DIR-BUF; assumes LOAD-DIR was called )
@@ -1977,7 +2022,7 @@ DECIMAL
 ;
 
 : _PWD ( lba -- )
-    DUP 128 = IF DROP EXIT THEN
+    DUP ROOT-LBA = IF DROP EXIT THEN
     DUP TO CWD-LBA
     S" .." FIND-ENTRY
     ?DUP 0= IF DROP EXIT THEN
@@ -1990,7 +2035,7 @@ DECIMAL
 ;
 
 : PWD ( -- )
-    CWD-LBA 128 = IF
+    CWD-LBA ROOT-LBA = IF
         47 EMIT CR EXIT
     THEN
     CWD-LBA TO ORIG-CWD
@@ -2000,7 +2045,7 @@ DECIMAL
 
 : PROMPT ( -- )
     ." f64OS: "
-    CWD-LBA 128 = IF
+    CWD-LBA ROOT-LBA = IF
         47 EMIT
     ELSE
         CWD-LBA TO ORIG-CWD

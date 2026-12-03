@@ -3,6 +3,9 @@ import os
 from struct import pack
 
 input_filename = 'os.bin'
+SUPER_LBA = 256
+ROOT_LBA = 257
+SUPER_MAGIC = b'F64FS001'
 dirs = []
 files = []
 id = 0
@@ -22,7 +25,7 @@ def walk_dfs(path: str, parent_id: int = 0) -> None:
 
 walk_dfs("disk_files")
 
-def create_dir_entry(f, d, maxlba):
+def create_dir_entry(f, d):
     c = 0
     for e in d[3]:
         b = bytearray(e[0], 'utf-8')
@@ -34,27 +37,26 @@ def create_dir_entry(f, d, maxlba):
     while c < 64:
         de = b'\0' * 32
         f.write(de)
-        c =c + 1
+        c = c + 1
     # we've created the directory entry
     for e in d[3]:
         # this is a file, need to create it
         if e[5] == 0:
-            if e[6] == 'FOO':
-                tfe = pack('Q', maxlba)
-                fe = pack('512s', tfe)
-            else:
-                with open(e[6], 'rb') as fsfile:
-                    data = fsfile.read()
-                    fe = pack('%is' % (512 * e[2]), data)
+            with open(e[6], 'rb') as fsfile:
+                data = fsfile.read()
+                fe = pack('%is' % (512 * e[2]), data)
             f.write(fe)
 
 
 with open(input_filename, 'r+b') as infile:
     length = len(infile.read())
-    assert length <= 65536, f"os.bin ({length} bytes) exceeds 64 KiB!"
-    infile.write(b'\0'*(65536 - length))
+    super_offset = SUPER_LBA * 512
+    assert length <= super_offset, f"os.bin ({length} bytes) exceeds {super_offset} bytes (SUPER_LBA={SUPER_LBA})!"
+    infile.write(b'\0' * (super_offset - length))
+    # Reserve 1 sector for the superblock at SUPER_LBA (populated below once final lba is known)
+    infile.write(b'\0' * 512)
     i = 0
-    lba = 128
+    lba = ROOT_LBA
 
     while i <= id:
         print('Creating Directory Entry %i (%i - %i)' % (i, lba, lba + 3))
@@ -87,10 +89,6 @@ with open(input_filename, 'r+b') as infile:
             if d[1] == i:
                 print('DIR:%s (%i)' % (d[0], d[2]))
                 de.append([d[0], 2048, 4, 0, 0, d[2], ''])
-        if i == 0:
-            print('FILE:.HIGH_LBA - Size: 8 / 1 (%i - %i)' % (lba, lba))
-            de.append(['.HIGH_LBA', 8, 1, lba, lba, 0, 'FOO'])
-            lba += 1
         de_info.append([name, d_low, d_high, de])
         print()
         i += 1
@@ -99,12 +97,13 @@ with open(input_filename, 'r+b') as infile:
             if e[5] > 0:
                 e[3] = de_info[e[5]][1]
                 e[4] = de_info[e[5]][2]
-    c = 0
     for d in de_info:
-        # print("Creating directory entry %i..." % (c))
-        # print(d)
-        create_dir_entry(infile, d, lba)
-        c += 1
+        create_dir_entry(infile, d)
     # Pad image with 32768 free sectors (16 MiB) for files that Forth and
     # DOOM write (DOOM savegames are tens to hundreds of KiB each)
     infile.write(b'\0' * (32768 * 512))
+    # Write superblock at SUPER_LBA: [0..7]=high_lba, [8..15]=magic, [16..23]=root_lba
+    print('Writing Superblock at LBA %i (HIGH_LBA=%i, ROOT_LBA=%i)' % (SUPER_LBA, lba, ROOT_LBA))
+    infile.seek(super_offset)
+    superblock = pack('<Q8sQ', lba, SUPER_MAGIC, ROOT_LBA)
+    infile.write(pack('512s', superblock))
