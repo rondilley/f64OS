@@ -1,6 +1,5 @@
 os.bin
 .vscode
-run2.sh
 # DOOM: build outputs and WAD files (WADs are not part of this repo)
 doom/build/
 disk_files/doom/doom.bin
