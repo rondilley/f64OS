@@ -10,3 +10,9 @@ disk_files/doom/*.dsg
 disk_files/doom/*.cfg
 # work directory
 disk_files/work/*
+# LLM: build outputs, model weights, and tokenizer (fetched via llm/download_model.py)
+llm/build/
+disk_files/llm/llm.bin
+disk_files/llm/*.q8
+disk_files/llm/*.bin
+

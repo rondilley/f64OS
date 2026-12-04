@@ -12,7 +12,7 @@ CPU X64 ; Target the x86_64 family of CPUs.
 %define BUFFER_SIZE 4096	         ; input buffer size
 
 F64_DATA_START equ 0x200000
-F64_DATA_END   equ 0x400000
+F64_DATA_END   equ 0xA00000
 
 ; cur_dsp (the data stack pointer for the status bar) is in its own page,
 ; next to the return stack. See the note at return_stack.

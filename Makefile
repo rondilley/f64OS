@@ -3,14 +3,18 @@ S_EXT	:= nasm
 S_EXT2  := f
 SOURCES_NASM := $(shell find $(SRCDIR) -name "*.$(S_EXT)")
 SOURCES_FS := $(shell find $(SRCDIR) -name "*.$(S_EXT2)")
-.PHONY: clean doom
-all: doom os.bin
+.PHONY: clean doom llm
+all: doom llm os.bin
 
 # DOOM is optional: if doom.bin does not build, os.bin is still made.
 doom:
 	-$(MAKE) -C doom
 
-os.bin: $(SOURCES_ASM) $(SOURCES_NASM) $(SOURCES_FS) $(wildcard disk_files/doom/doom.bin) Makefile
+# Bare-metal LLM is optional: if llm.bin does not build, os.bin is still made.
+llm:
+	-$(MAKE) -C llm
+
+os.bin: $(SOURCES_ASM) $(SOURCES_NASM) $(SOURCES_FS) $(wildcard disk_files/doom/doom.bin) $(wildcard disk_files/llm/llm.bin) Makefile
 	./bootfile_extract.py
 	./strip_forth_comments.py > kernel/f64_stripped.f
 	nasm -fbin os.nasm -o os.bin
@@ -19,3 +23,4 @@ os.bin: $(SOURCES_ASM) $(SOURCES_NASM) $(SOURCES_FS) $(wildcard disk_files/doom/
 clean:
 	rm -f *.bin
 	-$(MAKE) -C doom clean
+	-$(MAKE) -C llm clean
