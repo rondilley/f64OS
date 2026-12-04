@@ -15,4 +15,11 @@ llm/build/
 disk_files/llm/llm.bin
 disk_files/llm/*.q8
 disk_files/llm/*.bin
+# Linux (mini-rv32ima): build outputs, downloaded headers, and Linux kernel image (fetched via linux/download_image.py)
+linux/build/
+linux/mini-rv32ima.h
+linux/default64mbdtc.h
+disk_files/linux/linux.bin
+disk_files/linux/*.img
+
 
