@@ -3,6 +3,7 @@
 # Usage: .\run.ps1            build, then boot in QEMU
 #        .\run.ps1 -BuildOnly build only
 #        .\run.ps1 -NoDoom    do not build doom.bin
+# Atari: atari.bin (the Atari 800 emulator) needs only NASM. See atari/README.md.
 # DOOM:  also needs GNU make and an x86-64 gcc (MSYS2). If they are not on
 #        PATH, the script skips doom.bin. See doom/README.md.
 param([switch]$BuildOnly, [switch]$NoDoom)
@@ -44,6 +45,10 @@ if (-not $NoDoom) {
         Write-Warning 'make or gcc not found: doom.bin not built.'
     }
 }
+
+# Build atari.bin (the Atari 800 emulator) with NASM. It needs no C compiler.
+& $nasm -f bin -o disk_files/atari/atari.bin -I atari/ atari/atari.nasm
+if ($LASTEXITCODE) { throw 'atari.bin build failed' }
 
 # Copy DOOM savegames and config out of the old os.bin, so that the new
 # image keeps them (see bootfile_extract.py).

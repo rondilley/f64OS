@@ -20,6 +20,7 @@ A 64-bit, bootable, preemptively multitasking kernel that loads and runs my 64-b
 * You can edit any of the files and easily rebuild the os.bin filesystem.
 * You can edit the editor (edit.f) inside itself and redeploy immediately to see your changes.
 * Runs DOOM as a native 64-bit binary, loaded from the filesystem by Forth. See [doom/README.md](doom/README.md).
+* NEW: includes an Atari 800/XL/XE emulator in x86-64 assembly (no C), loaded by Forth (`atari.f`). It runs cartridges, XEX, ATR and CAS files. It uses the Atari ROMs if you supply them. If you do not supply them, it uses the free AltirraOS and Altirra BASIC ROMs that are in the repository. Two free games, Scorch and KRET - The Mole, are also in the repository. See [atari/README.md](atari/README.md).
 * Includes a Forth-based 64-bit x86-64 assembler (`asm.f`), loadable via `INCLUDE`, capable of assembling inline native words or standalone flat binaries executed via `CALL-NATIVE`. See [ASM_F.md](ASM_F.md) for more information.
 * Includes f64 BASIC V2, a Commodore 64 BASIC V2 interpreter written in Forth, with a C64 screen in VGA mode 13h. It runs the Thatcher program (`thatcher_c64.txt`). See [BASIC.md](BASIC.md).
 * Includes a Forth-based Z-Machine interpreter (v1-v5, v7-v8) for Interactive Fiction (IF) games (ex. Zork).

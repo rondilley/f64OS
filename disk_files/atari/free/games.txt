@@ -1,0 +1,6 @@
+Free games: you can copy these games. See SCORCH.txt and MOLE.txt.
+Load the emulator first: INCLUDE /atari/atari.f
+
+ATARI        /atari/free/scorch.xex      Scorch v1.56 (XEX)
+ATARI        /atari/free/scorch.car      Scorch v1.56 (cartridge)
+ATARI        /atari/free/mole.xex        KRET - The Mole

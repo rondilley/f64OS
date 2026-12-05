@@ -23,3 +23,14 @@ disk_files/linux/linux.bin
 disk_files/linux/*.img
 
 
+# Atari 800 emulator: build outputs, copyrighted ROMs, and game copies
+# (made by atari/tools/import_games.py from the atari800/ folder)
+atari800/
+atari/build/
+disk_files/atari/atari.bin
+disk_files/atari/roms/
+disk_files/atari/cart/
+disk_files/atari/cas/
+disk_files/atari/xex/
+disk_files/atari/atr/
+disk_files/atari/cat/

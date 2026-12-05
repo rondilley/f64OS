@@ -1,0 +1,24 @@
+AltirraOS and Altirra BASIC - free replacement ROMs for the Atari emulator
+
+altirraxl.rom   AltirraOS for the XL/XE (16 KB, $C000-$FFFF)
+                Altirra - Atari 800/800XL emulator
+                Kernel ROM replacement, version 3.11
+                Copyright (C) 2008-2018 Avery Lee
+
+altirra800.rom  AltirraOS for the 400/800 (10 KB, $D800-$FFFF)
+                Altirra - Atari 800/800XL emulator
+                Kernel ROM replacement, version 3.11
+                Copyright (C) 2008-2018 Avery Lee
+
+altirrabas.rom  Altirra BASIC (8 KB, $A000-$BFFF). The source file says
+                version 1.58. The ROM shows 1.59 at power-on.
+                Copyright (C) 2008-2022 Avery Lee
+
+Copying and distribution of this file, with or without modification,
+are permitted in any medium without royalty provided the copyright
+notice and this notice are preserved.  This file is offered as-is,
+without any warranty.
+
+The binary files were made, without change, from the C arrays
+altirraos_xl.c, altirraos_800.c and altirra_basic.c in the atari800
+emulator source (src/roms/). Altirra: https://www.virtualdub.org/altirra.html
